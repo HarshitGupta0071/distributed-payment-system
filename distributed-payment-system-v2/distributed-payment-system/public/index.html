@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distributed Payment System</title>
+<style>
+:root{--bg:#eceff3;--panel:#fff;--ink:#14202b;--mute:#6a7886;--line:#d9dfe6;--blue:#2f4bff;--ok:#0e8f6b;--bad:#d6403a;--warn:#c98a00;
+--font:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0e141b;--panel:#17202a;--ink:#e8edf2;--mute:#8d9aa8;--line:#283341;--blue:#6f86ff;--ok:#2ec99a;--bad:#ff6b63;--warn:#f0b73a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.45}
+header{padding:28px 32px 8px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end}
+h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em}header p{margin:4px 0 0;color:var(--mute);max-width:560px}
+main{padding:16px 32px 40px;display:grid;grid-template-columns:340px 1fr;gap:20px;max-width:1280px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:16px}header{padding:20px 16px 0}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+h2{margin:0 0 12px;font-size:16px;font-weight:650}
+.col{display:flex;flex-direction:column;gap:20px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+select,input{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 14px}
+button:hover{border-color:var(--blue)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;width:100%;margin-top:14px;padding:12px}
+button:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row button{flex:1;font-size:13px;padding:8px}
+.accts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.acct{border:1px solid var(--line);border-radius:8px;padding:12px}.acct span{color:var(--mute);font-size:13px}
+.acct b{display:block;font-size:26px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;transition:color .4s}
+.acct.flash b{color:var(--blue)}
+.flow{display:flex;gap:6px;align-items:stretch;overflow-x:auto;padding-bottom:4px}
+.svc{flex:1;min-width:96px;border:2px solid var(--line);border-radius:8px;padding:10px 8px;text-align:center;font-size:13px;transition:all .25s;position:relative}
+.svc small{display:block;color:var(--mute);font-size:11px}
+.svc.run{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.svc.ok{border-color:var(--ok)}.svc.bad{border-color:var(--bad)}
+.log{margin-top:14px;font-family:var(--mono);font-size:13px;min-height:150px;max-height:230px;overflow:auto;background:var(--bg);border-radius:8px;padding:10px}
+.log div{padding:2px 0}.log .ok{color:var(--ok)}.log .bad{color:var(--bad)}.log i{color:var(--mute);font-style:normal}
+.nodes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.node{border:1px solid var(--line);border-radius:8px;padding:12px;text-align:center}
+.node .dot{width:10px;height:10px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:6px}
+.node.down .dot{background:var(--bad)}.node.down{opacity:.65}.node button{margin-top:8px;font-size:12px;padding:5px 10px}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:6px 8px}
+td{padding:8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tag{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.SUCCESS{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.FAILED,.REJECTED{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.ROLLED{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.banner{margin-top:12px;padding:10px 12px;border-radius:8px;font-size:14px;display:none}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;align-items:end}
+.stat span{color:var(--mute);font-size:13px}.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:4px;height:46px}.bars i{flex:1;background:var(--blue);border-radius:3px 3px 0 0;min-height:3px;opacity:.85}
+.badge{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.synced{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.stale{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.corrupt,.offline{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.node .hash{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:6px;word-break:break-all}
+.node .btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);max-width:460px;width:92%;padding:20px}
+dialog::backdrop{background:#0008}dialog .hash{font-family:var(--mono);font-size:12px;word-break:break-all;color:var(--mute)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:12px}.toggle input{width:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Distributed Payment System <small style="font-size:14px;color:var(--mute)">v2</small></h1>
+  <p>Every payment passes through separate services and is written to a tamper-proof ledger replicated on 3 nodes. It commits only when 2 of 3 healthy nodes agree.</p></div>
+  <button id="reset">Reset demo</button>
+</header>
+<main>
+  <div class="col">
+    <section class="panel">
+      <h2>Send a payment</h2>
+      <label for="from">From</label><select id="from"></select>
+      <label for="to">To</label><select id="to"></select>
+      <label for="amt">Amount (₹)</label><input id="amt" type="number" min="1" value="500">
+      <button class="primary" id="pay">Pay now</button>
+      <div class="row">
+        <button id="dup" title="Sends the last payment again with the same idempotency key">Retry last payment</button>
+        <button id="auto">Run 3-payment demo</button>
+      </div>
+      <div class="banner" id="banner"></div>
+      <label class="toggle"><input type="checkbox" id="chaos"> Chaos mode: nodes randomly time out</label>
+      <p class="hint">Retrying uses the same key, so money moves only once. The fraud service blocks amounts above ₹10,000 and more than 3 payments in 10 seconds from one sender.</p>
+    </section>
+    <section class="panel">
+      <h2>Ledger nodes</h2>
+      <div class="nodes" id="nodes"></div>
+      <button id="verify" style="width:100%;margin-top:12px">Verify ledger integrity</button>
+      <p class="hint">Turn one node off and pay: it still works. A node that missed payments is Stale until you press Sync. Press Corrupt, then Verify, to see tampering caught.</p>
+    </section>
+  </div>
+  <div class="col">
+    <section class="panel"><h2>Live stats</h2><div class="stats" id="stats"></div></section>
+    <section class="panel"><h2>Balances</h2><div class="accts" id="accts"></div></section>
+    <section class="panel">
+      <h2>Payment journey</h2>
+      <div class="flow" id="flow"></div>
+      <div class="log" id="log"><i>Make a payment to see each service work.</i></div>
+    </section>
+    <section class="panel">
+      <h2>Transactions</h2>
+      <table><thead><tr><th>ID</th><th>From → To</th><th>Amount</th><th>Status</th></tr></thead><tbody id="txns"></tbody></table>
+    </section>
+  </div>
+</main>
+<dialog id="rcpt"></dialog>
+<script>
+const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
+const SVC = [['Gateway','API entry'],['Fraud','Risk check'],['Account','Lock funds'],['Ledger','Node-A/B/C'],['Coordinator','Quorum'],['Notify','Receipt']];
+const fmt = n => '₹' + n.toLocaleString('en-IN');
+let state, busy = false, lastKey = null, lastReq = null;
+
+async function api(url, body) {
+  const r = await fetch(url, body === undefined ? {} : { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  return r.json();
+}
+function svcOf(s){ return s.startsWith('Node') ? 'Ledger' : s; }
+
+function render(prev) {
+  $('accts').innerHTML = Object.entries(state.accounts).map(([k,a]) =>
+    `<div class="acct ${prev && prev[k] !== a.balance ? 'flash' : ''}"><span>${a.name}</span><b>${fmt(a.balance)}</b></div>`).join('');
+  const opts = Object.entries(state.accounts).map(([k,a]) => `<option value="${k}">${a.name}</option>`).join('');
+  if (!$('from').options.length) { $('from').innerHTML = opts; $('to').innerHTML = opts; $('to').selectedIndex = 1; }
+  $('nodes').innerHTML = state.nodes.map(n => `<div class="node ${n.up ? '' : 'down'}"><span class="dot"></span><b>${n.id}</b><br>
+    <span class="badge ${n.status}">${n.status === 'stale' ? 'stale, ' + (state.height - n.height) + ' behind' : n.status}</span>
+    <div class="hash">height ${n.height}${n.tail.length ? ' · ' + n.tail[n.tail.length-1].h : ''}</div>
+    <div class="btns"><button data-n="${n.id}" data-a="toggle">${n.up ? 'Turn off' : 'Turn on'}</button>
+    ${n.up && n.status !== 'synced' ? `<button data-n="${n.id}" data-a="sync">Sync</button>` : ''}
+    ${n.height ? `<button data-n="${n.id}" data-a="tamper">Corrupt</button>` : ''}</div></div>`).join('');
+  document.querySelectorAll('[data-n]').forEach(b => b.onclick = async () => { state = await api(`/api/node/${b.dataset.n}/${b.dataset.a}`, {}); render(); });
+  const st = state.stats, mx = Math.max(...st.series, 1);
+  $('stats').innerHTML = `<div class="stat"><span>Payments</span><b>${st.total}</b></div><div class="stat"><span>Success rate</span><b>${st.total ? Math.round(st.success / st.total * 100) : 0}%</b></div>
+    <div class="stat"><span>Money moved</span><b>${fmt(st.volume)}</b></div><div class="stat"><span>Ledger height</span><b>${state.height}</b></div>
+    <div class="stat"><span>Last 10 amounts</span><div class="bars">${st.series.map(v => `<i style="height:${Math.max(8, v / mx * 100)}%" title="${fmt(v)}"></i>`).join('')}</div></div>`;
+  $('chaos').checked = state.chaos;
+  $('txns').innerHTML = state.txns.length ? state.txns.map(t => `<tr class="click" data-t="${t.id}"><td>${t.id}</td><td>${state.accounts[t.from]?.name || t.from} → ${state.accounts[t.to]?.name || t.to}</td>
+    <td>${fmt(t.amount)}</td><td><span class="tag ${t.status.split(' ')[0]}">${t.status}</span></td></tr>`).join('')
+    : '<tr><td colspan="4" class="hint">No payments yet. Press "Pay now" to start.</td></tr>';
+  document.querySelectorAll('[data-t]').forEach(r => r.onclick = () => receipt(state.txns.find(t => t.id === r.dataset.t)));
+}
+function drawFlow(cls = {}) {
+  $('flow').innerHTML = SVC.map(([n, d]) => `<div class="svc ${cls[n] || ''}">${n}<small>${d}</small></div>`).join('');
+}
+
+async function animate(result) {
+  const cls = {}, log = $('log'); log.innerHTML = ''; drawFlow();
+  for (const s of result.steps) {
+    const k = svcOf(s.svc); cls[k] = 'run'; drawFlow(cls);
+    log.insertAdjacentHTML('beforeend', `<div class="${s.ok ? 'ok' : 'bad'}"><i>[${s.ms}ms]</i> ${s.svc}: ${s.msg}</div>`);
+    log.scrollTop = log.scrollHeight; await sleep(380);
+    cls[k] = s.ok ? 'ok' : 'bad'; drawFlow(cls);
+  }
+}
+function banner(tx, dup) {
+  const b = $('banner'), good = tx.status === 'SUCCESS';
+  b.style.display = 'block';
+  b.style.background = `color-mix(in srgb, var(${good ? '--ok' : '--bad'}) 16%, transparent)`;
+  b.textContent = dup ? `Duplicate detected: ${tx.id} was already processed, so no money moved twice.`
+    : good ? `${tx.id} complete. ${fmt(tx.amount)} sent.` : `${tx.id} ${tx.status.toLowerCase()}: ${tx.reason}.`;
+}
+async function pay(req, key) {
+  if (busy) return; busy = true; document.querySelectorAll('button').forEach(b => b.disabled = true);
+  try {
+    const prev = state && Object.fromEntries(Object.entries(state.accounts).map(([k,a]) => [k, a.balance]));
+    const r = await api('/api/pay', { ...req, key });
+    await animate(r); state = r.state; render(prev); banner(r.tx, r.duplicate);
+    lastKey = key; lastReq = req;
+  } catch (e) { $('banner').style.display = 'block'; $('banner').textContent = 'Server not reachable. Is "node server.js" running?'; }
+  busy = false; document.querySelectorAll('button').forEach(b => b.disabled = false);
+}
+const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+const form = () => ({ from: $('from').value, to: $('to').value, amount: +$('amt').value });
+
+function receipt(t) {
+  const d = $('rcpt'), A = state.accounts;
+  d.innerHTML = `<h2>Receipt ${t.id}</h2><p><span class="tag ${t.status.split(' ')[0]}">${t.status}</span> ${t.reason || ''}</p>
+    <p>${A[t.from]?.name} → ${A[t.to]?.name}<br><b style="font-size:24px">${fmt(t.amount)}</b></p>
+    <p class="hint">${new Date(t.time).toLocaleString()}</p>${t.hash ? `<p class="hint">Ledger hash</p><div class="hash">${t.hash}</div>` : ''}
+    <div class="log" style="min-height:0;max-height:160px">${t.steps.map(s => `<div class="${s.ok ? 'ok' : 'bad'}">${s.svc}: ${s.msg}</div>`).join('')}</div>
+    <div class="row"><button onclick="this.closest('dialog').close()">Close</button></div>`;
+  d.showModal();
+}
+$('chaos').onchange = async () => { state = await api('/api/chaos', {}); render(); };
+$('verify').onclick = async () => {
+  const r = await api('/api/verify'); state = r.state; render();
+  const bad = r.results.some(x => !x.ok), b = $('banner'); b.style.display = 'block';
+  b.style.background = `color-mix(in srgb, var(${bad ? '--bad' : '--ok'}) 16%, transparent)`;
+  b.innerHTML = r.results.map(x => `${x.ok ? '✔' : '✖'} ${x.id}: ${x.msg}`).join('<br>') + (bad ? '<br>Press Sync on the corrupted node to repair it from a healthy peer.' : '');
+};
+$('pay').onclick = () => pay(form(), newKey());
+$('dup').onclick = () => lastReq ? pay(lastReq, lastKey) : ($('banner').style.display = 'block', $('banner').textContent = 'Make a payment first, then retry it.');
+$('reset').onclick = async () => { state = await api('/api/reset', {}); lastKey = lastReq = null; $('banner').style.display = 'none'; $('log').innerHTML = '<i>Make a payment to see each service work.</i>'; drawFlow(); render(); };
+$('auto').onclick = async () => {
+  for (const r of [{from:'alice',to:'bob',amount:700},{from:'bob',to:'carol',amount:300},{from:'carol',to:'alice',amount:1200}]) { await pay(r, newKey()); await sleep(500); }
+};
+(async () => { state = await api('/api/state'); drawFlow(); render(); })();
+</script>
+</body>
+</html>
